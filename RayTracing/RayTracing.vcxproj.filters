@@ -103,6 +103,7 @@
     <ClInclude Include="RTRenderState.h">
       <Filter>소스 파일\Storages</Filter>
     </ClInclude>
+    <ClInclude Include="RTProgressiveReference.h"><Filter>소스 파일\Storages</Filter></ClInclude>
     <ClInclude Include="RTEnvironment.h">
       <Filter>소스 파일\Storages</Filter>
     </ClInclude>
@@ -165,6 +166,7 @@
     <ClCompile Include="RTRenderState.cpp">
       <Filter>소스 파일\Storages</Filter>
     </ClCompile>
+    <ClCompile Include="RTProgressiveReference.cpp"><Filter>소스 파일\Storages</Filter></ClCompile>
     <ClCompile Include="RTEnvironment.cpp">
       <Filter>소스 파일\Storages</Filter>
     </ClCompile>

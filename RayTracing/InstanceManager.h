@@ -62,6 +62,7 @@ namespace bdt
 	public:
 		void BindMaterialBuffer() const;
 		uint32 GetMaterialCount() const;
+        uint64 GetMaterialRevision() const;
 
 	private:
 

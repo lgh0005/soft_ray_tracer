@@ -95,6 +95,9 @@ namespace bdt
         );
 
         ComputeShader::Unbind();
+        //[수정] Consume the linear current-frame estimator once, after all bounce contributions.
+        if (rtBus.GetRenderMode() == ERTRenderMode::ProgressiveReference)
+            return rtBus.GetProgressiveReference()->Accumulate(*outputTexture);
         return true;
     }
 

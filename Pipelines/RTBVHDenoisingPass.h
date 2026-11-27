@@ -21,14 +21,17 @@ namespace bdt
         void InvalidateHistory();
         bool Execute(IRenderBus& bus) override;
         void Shutdown() override;
+        RenderTexture2D* GetHistoryTexture() const;
 
     private:
         RTBVHDenoisingPass();
         bool Init() override;
-        bool PrepareShaders(const RTRenderSettings& settings);
+        bool PrepareShaders(const RTRenderSettings& settings, bool conservative);
         bool PrepareResources(RTBVHBus& bus);
         void Dispatch(ComputeShader& shader);
         ResourceHandle<ComputeShader> m_temporalShader;
+        ResourceHandle<ComputeShader> m_strictTemporalShader;
+        bool m_strictTemporalRequested{ false };
         ResourceHandle<ComputeShader> m_spatialShader;
         RenderTexture2DUPtr m_history[2];
         RenderTexture2DUPtr m_filter[2];
@@ -48,5 +51,6 @@ namespace bdt
         int32 m_progressiveLocation{ -1 };
         int32 m_historyLimitLocation{ -1 };
         int32 m_stepLocation{ -1 };
+        int32 m_motionLocation{ -1 };
     };
 }

@@ -7,7 +7,9 @@ namespace bdt
 	namespace
 	{
 		constexpr cstr EnvironmentImagePath = "Assets/Default/Images/ferndale_studio_12_4k.ktx2";
-		constexpr cstr PlatformAlbedoPath = "Assets/Default/Images/sand-ground-textured.ktx2";
+		constexpr cstr PlatformAlbedoPath = "Assets/Tiles012/Tiles012_8K-PNG_Color.ktx2";
+		constexpr cstr PlatformNormalPath = "Assets/Tiles012/Tiles012_8K-PNG_NormalGL.ktx2";
+		constexpr cstr PlatformRoughnessPath = "Assets/Tiles012/Tiles012_8K-PNG_Roughness.ktx2";
 		constexpr cstr SphereAlbedoPath = "Assets/MetalBall/worn-shiny-metal-albedo.ktx2";
 		constexpr cstr SphereNormalPath = "Assets/MetalBall/worn-shiny-metal-Normal-ogl.ktx2";
 		constexpr cstr SphereAOPath = "Assets/MetalBall/worn-shiny-metal-ao.ktx2";
@@ -41,9 +43,11 @@ namespace bdt
 
 		// 발판 머티리얼과 텍스처 로드
 		MaterialDesc platformDesc{};
-		platformDesc.roughnessFactor = 0.85f;
+		platformDesc.roughnessFactor = 1.0f;
 		MaterialTextures platformTextures{};
 		platformTextures.albedo = BDT_RESOURCE.LoadImage2D(PlatformAlbedoPath);
+		platformTextures.normal = BDT_RESOURCE.LoadImage2D(PlatformNormalPath);
+		platformTextures.roughness = BDT_RESOURCE.LoadImage2D(PlatformRoughnessPath);
 		m_platformMaterial = BDT_RESOURCE.LoadMaterial("RTBruteForceWorld.Platform", platformDesc, platformTextures);
 
 		// 구 머티리얼과 텍스처 로드

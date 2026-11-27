@@ -63,6 +63,8 @@ namespace bdt
 
 		m_lightingPass = RTBVHLightingPass::Create();
 		if (!m_lightingPass) return false;
+        //[수정] Preserve samples; use specialization for IBL and the combined path when IBL is disabled.
+        m_lightingPass->SetDispatchMode(ERTBVHLightingDispatch::Automatic);
 
 		m_denoisingPass = RTBVHDenoisingPass::Create();
 		if (!m_denoisingPass) return false;
@@ -79,6 +81,12 @@ namespace bdt
     RTBVHBus* MyRTBVHOptimized::GetBus() const
     {
         return m_bus.get();
+    }
+
+    //[수정] Non-owning access for selecting the lighting dispatch reference/optimized path.
+    RTBVHLightingPass* MyRTBVHOptimized::GetLightingPass() const
+    {
+        return m_lightingPass.get();
     }
 
 

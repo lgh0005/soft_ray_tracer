@@ -6,6 +6,13 @@
 
 namespace bdt
 {
+    // Material upload revision; no duplicate CPU material state.
+    uint64 InstanceManager::GetMaterialRevision() const
+    {
+        if (!m_materialStorage) return 0;
+        return m_materialStorage->GetRevision();
+    }
+
     InstanceManager::InstanceManager() = default;
     InstanceManager::~InstanceManager() = default;
 

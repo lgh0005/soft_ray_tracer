@@ -1,0 +1,47 @@
+#version 460 core
+layout(local_size_x = 8, local_size_y = 8) in;
+layout(rgba32f, binding = 0) uniform readonly image2D currentFrame;
+layout(rgba32f, binding = 1) uniform image2D referenceMean;
+layout(rgba32f, binding = 2) uniform image2D compensation;
+uniform uint frameSampleCount;
+
+//[수정] Each input is one normalized pixel estimator, including all path branches.
+void main()
+{
+    ivec2 p = ivec2(gl_GlobalInvocationID.xy);
+    if (any(greaterThanEqual(p, imageSize(currentFrame)))) return;
+    vec3 value = imageLoad(currentFrame, p).rgb;
+    bool invalid = any(isnan(value)) || any(isinf(value));
+    vec3 mean = vec3(0.0), error = vec3(0.0);
+    float secondMoment = 0.0;
+    if (frameSampleCount > 1u)
+    {
+        vec4 old = imageLoad(referenceMean, p);
+        mean = old.rgb;
+        vec4 saved = imageLoad(compensation, p);
+        error = saved.rgb;
+        secondMoment = saved.a;
+        invalid = invalid || old.a < 0.0;
+    }
+    if (invalid)
+    {
+        imageStore(referenceMean, p, vec4(mean, -1.0));
+        imageStore(compensation, p, vec4(0.0));
+        return;
+    }
+    // Prevent reassociation/contraction from eliminating the Kahan correction.
+    precise vec3 increment = (value - mean) / float(frameSampleCount) - error;
+    precise vec3 nextMean = mean + increment;
+    precise vec3 nextError = (nextMean - mean) - increment;
+    error = nextError;
+    if (any(isnan(nextMean)) || any(isinf(nextMean)))
+    {
+        imageStore(referenceMean, p, vec4(mean, -1.0));
+        return;
+    }
+    imageStore(referenceMean, p, vec4(nextMean, float(frameSampleCount)));
+    // Welford luminance variance shares the compensation texture's unused alpha.
+    const vec3 luminance = vec3(0.2126, 0.7152, 0.0722);
+    secondMoment += dot(value - mean, luminance) * dot(value - nextMean, luminance);
+    imageStore(compensation, p, vec4(error, max(0.0, secondMoment)));
+}

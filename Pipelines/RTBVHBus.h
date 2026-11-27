@@ -1,6 +1,7 @@
 #pragma once
 #include <Rendering/IRenderBus.h>
 #include <RayTracing/RTUniforms.h>
+#include <RayTracing/RTProgressiveReference.h>
 
 namespace bdt
 {
@@ -30,6 +31,11 @@ namespace bdt
 
         void SetRenderSettings(const RTRenderSettings& settings);
         const RTRenderSettings& GetRenderSettings() const;
+        //[수정] Reference is opt-in and always bypasses denoising/AO visualization.
+        void SetRenderMode(ERTRenderMode mode);
+        ERTRenderMode GetRenderMode() const;
+        RTProgressiveReference* GetProgressiveReference() const;
+        void ResetReference();
 
     public:
         // Ray Tracing Buffers
@@ -60,6 +66,10 @@ namespace bdt
 
         // Ray Tracing Render State
         RTRenderStateUPtr m_renderState;
+        RTProgressiveReferenceUPtr m_reference;
+        ERTRenderMode m_renderMode{ ERTRenderMode::RealTime };
+        uint32 m_realtimeDenoise{ 1 };
+        uint32 m_realtimeVisualize{ 0 };
         RTEnvironmentUPtr m_environment;
 
         // Shared Camera Resource

@@ -42,7 +42,9 @@ namespace bdt
         for (usize i = 0; i < m_materials.size(); ++i)
         {
             if (!m_materials[i].Update(textures)) continue;
-            m_gpuMaterials[i] = m_materials[i].GetData();
+            const auto& data = m_materials[i].GetData();
+            if (!EqualData(m_gpuMaterials[i], data)) ++m_revision;
+            m_gpuMaterials[i] = data;
         }
 
         const uint64 bytes = static_cast<uint64>(m_gpuMaterials.size()) * sizeof(GPURTMaterial);
@@ -52,6 +54,7 @@ namespace bdt
 
     void RTMaterialStorage::Clear()
     {
+        ++m_revision;
         ResetMaterialIndices();
         m_gpuMaterials.clear();
         m_materials.clear();
@@ -100,6 +103,7 @@ namespace bdt
         m_materials.emplace_back(handle);
         m_gpuMaterials.push_back(m_materials.back().GetData());
         material->SetIndex(index);
+        ++m_revision;
 
         return index;
     }
@@ -131,5 +135,18 @@ namespace bdt
     uint32 RTMaterialStorage::GetMaterialCount() const
     {
         return static_cast<uint32>(m_gpuMaterials.size());
+    }
+
+    uint64 RTMaterialStorage::GetRevision() const { return m_revision; }
+
+    bool RTMaterialStorage::EqualData(const GPURTMaterial& a, const GPURTMaterial& b)
+    {
+        return a.albedoFactor == b.albedoFactor && a.emission == b.emission &&
+            a.metallicFactor == b.metallicFactor && a.roughnessFactor == b.roughnessFactor &&
+            a.ior == b.ior && a.transmission == b.transmission &&
+            a.albedoTextureIndex == b.albedoTextureIndex && a.normalTextureIndex == b.normalTextureIndex &&
+            a.aoTextureIndex == b.aoTextureIndex && a.roughnessTextureIndex == b.roughnessTextureIndex &&
+            a.emissionTextureIndex == b.emissionTextureIndex && a.reservedTextureIndex == b.reservedTextureIndex &&
+            a.metallicTextureIndex == b.metallicTextureIndex && a.specularTextureIndex == b.specularTextureIndex;
     }
 }

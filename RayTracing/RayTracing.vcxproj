@@ -190,6 +190,7 @@ for %%F in ("$(ProjectDir)*.h" "$(ProjectDir)*.inl") do (
     <ClInclude Include="RTBVHUpdateStorage.h" />
     <ClInclude Include="RTBVHDenoiser.h" />
     <ClInclude Include="RTRenderState.h" />
+    <ClInclude Include="RTProgressiveReference.h" />
     <ClInclude Include="RTEnvironment.h" />
     <ClInclude Include="RTData.h" />
     <ClInclude Include="RTGeometryStorage.h" />
@@ -220,6 +221,7 @@ for %%F in ("$(ProjectDir)*.h" "$(ProjectDir)*.inl") do (
     <ClCompile Include="RTBVHUpdateStorage.cpp" />
     <ClCompile Include="RTBVHDenoiser.cpp" />
     <ClCompile Include="RTRenderState.cpp" />
+    <ClCompile Include="RTProgressiveReference.cpp" />
     <ClCompile Include="RTEnvironment.cpp" />
     <ClCompile Include="RTGeometryStorage.cpp" />
     <ClCompile Include="RTInstanceStorage.cpp" />

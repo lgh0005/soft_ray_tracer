@@ -28,6 +28,8 @@ namespace bdt
         bool CapturePrimarySurface(RTBVHBus& bus);
         ResourceHandle<ComputeShader> m_shader;
         ResourceHandle<ComputeShader> m_guideShader;
+        ResourceHandle<ComputeShader> m_strictGuideShader;
+        bool m_strictGuideRequested{ false };
         uint32 m_guideProgram{ 0 };
         int32 m_guideResetLocation{ -1 };
     };

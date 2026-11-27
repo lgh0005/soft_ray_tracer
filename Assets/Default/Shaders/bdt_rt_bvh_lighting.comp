@@ -776,6 +776,37 @@ vec3 EvaluateEnvironmentLight(GPURayWorkItem ray,GPURTMaterial material,vec3 pos
     }
     return result/float(count);
 }
+//[수정] Keep the baseline estimator shared, while defining primary/secondary policy boundaries.
+vec3 EvaluateBaselineLighting(uint rayIndex, GPURayWorkItem ray, GPURTMaterial material, GPUSurfaceData surface, vec3 N, vec3 V)
+{
+    vec3 radiance = vec3(0.0);
+    for (uint i = 0u; i < uint(lights.length()); ++i)
+    {
+        LightData light = lights[i];
+        if (light.type == LIGHT_RECT_AREA)
+        {
+            uint state = HashSample(rayIndex ^ HashSample(i + 1u) ^ HashSample(ray.payload.depth + 17u) ^ HashSample(uFrameIndex + 31u));
+            radiance += EvaluateAreaLight(light, material, surface.worldPosition.xyz, N, V, state);
+        }
+        else
+        {
+            radiance += EvaluatePBRLight(light, material, surface.worldPosition.xyz, N, V);
+        }
+    }
+    radiance += EvaluateEnvironmentLight(ray, material, surface.worldPosition.xyz, N, V);
+    return radiance;
+}
+
+vec3 EvaluatePrimaryLighting(uint rayIndex, GPURayWorkItem ray, GPURTMaterial material, GPUSurfaceData surface, vec3 N, vec3 V)
+{
+    return EvaluateBaselineLighting(rayIndex, ray, material, surface, N, V);
+}
+
+vec3 EvaluateSecondaryLighting(uint rayIndex, GPURayWorkItem ray, GPURTMaterial material, GPUSurfaceData surface, vec3 N, vec3 V)
+{
+    return EvaluateBaselineLighting(rayIndex, ray, material, surface, N, V);
+}
+
 void main()
 {
     uint rayIndex = gl_GlobalInvocationID.x;
@@ -798,20 +829,11 @@ void main()
     vec3 worldNormal = normalize(surface.worldNormal.xyz);
     vec3 V = normalize(-ray.ray.direction.xyz);
     vec3 N = dot(worldNormal, V) < 0.0 ? -worldNormal : worldNormal;
-    vec3 radiance = vec3(0.0);
-    for (uint i = 0u; i < uint(lights.length()); ++i)
-    {
-        LightData light = lights[i];
-        if (light.type == LIGHT_RECT_AREA)
-        {
-            uint state = HashSample(rayIndex ^ HashSample(i + 1u) ^ HashSample(ray.payload.depth + 17u) ^ HashSample(uFrameIndex + 31u));
-            radiance += EvaluateAreaLight(light, material, surface.worldPosition.xyz, N, V, state);
-        }
-        else
-        {
-            radiance += EvaluatePBRLight(light, material, surface.worldPosition.xyz, N, V);
-        }
-    }
-    radiance += EvaluateEnvironmentLight(ray, material, surface.worldPosition.xyz, N, V);
+    //[수정] Primary is pixel-mapped; secondary work belongs to the current ray queue.
+    vec3 radiance;
+    if (ray.payload.depth == 0u)
+        radiance = EvaluatePrimaryLighting(rayIndex, ray, material, surface, N, V);
+    else
+        radiance = EvaluateSecondaryLighting(rayIndex, ray, material, surface, N, V);
     directLighting[rayIndex] = vec4(radiance, 0.0);
 }

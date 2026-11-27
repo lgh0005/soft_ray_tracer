@@ -25,16 +25,20 @@ namespace bdt
 
         uint32 RegisterMaterial(const ResourceHandle<Material>& material);
         uint32 GetMaterialCount() const;
+        //[수정] Revision of the existing GPU table; no second material snapshot.
+        uint64 GetRevision() const;
 
     private:
         RTMaterialStorage();
         bool Init();
         void ResetMaterialIndices();
+        static bool EqualData(const GPURTMaterial& a, const GPURTMaterial& b);
 
         GLStorageBufferUPtr m_materialBuffer;
         GLSamplerUPtr m_materialSampler;
         List<RTMaterial> m_materials;
         List<GPURTMaterial> m_gpuMaterials;
+        uint64 m_revision{ 0 };
     };
 }
 

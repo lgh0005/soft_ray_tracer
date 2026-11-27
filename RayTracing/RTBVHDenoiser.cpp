@@ -44,6 +44,11 @@ namespace bdt
 
     void RTBVHDenoiser::Shutdown()
     {
+        m_previousGeometry.clear();
+        m_currentGeometry.clear();
+        m_previousSources.clear();
+        m_materialRevision = 0;
+        m_radianceMotion = m_conservativeHistory = false;
         for (auto& guide : m_primaryGuides) guide.reset();
         m_previousVertices.reset();
         m_previousInstances.reset();
@@ -164,6 +169,7 @@ namespace bdt
     {
         if (!PreparePrimarySurfaceResources(width, height, settings)) return false;
         DetectPrimarySurfaceChanges(scene, blasRevision);
+        if (m_conservativeHistory) DetectConservativeChanges(scene);
         m_primaryReset = !settings.temporal || !m_primaryHistoryValid;
         m_previousPrimaryVP = m_primaryVP;
         return true;
@@ -183,6 +189,12 @@ namespace bdt
         m_primaryCaptureFrame = m_frameIndex;
         m_primaryHistoryValid = settings.temporal != 0;
         m_primaryReady = true;
+        if (m_conservativeHistory)
+        {
+            m_previousGeometry.swap(m_currentGeometry);
+            m_previousSources = BDT_INSTANCE.GetInstanceSources();
+            m_materialRevision = BDT_INSTANCE.GetMaterialRevision();
+        }
         return true;
     }
 
@@ -204,5 +216,47 @@ namespace bdt
     GLBuffer* RTBVHDenoiser::GetPreviousPrimaryInstances() const { return m_previousInstances.get(); }
     const mat4& RTBVHDenoiser::GetPreviousPrimaryViewProjection() const { return m_previousPrimaryVP; }
     uint64 RTBVHDenoiser::GetPrimarySurfaceRevision() const { return m_primaryRevision; }
+
+    void RTBVHDenoiser::SetConservativeHistory(bool enabled)
+    {
+        if (enabled == m_conservativeHistory) return;
+        m_conservativeHistory = enabled;
+        m_previousGeometry.clear();
+        m_currentGeometry.clear();
+        m_previousSources.clear();
+        InvalidatePrimarySurfaceHistory();
+    }
+
+    bool RTBVHDenoiser::IsConservativeHistory() const { return m_conservativeHistory; }
+    bool RTBVHDenoiser::HasRadianceMotion() const { return m_radianceMotion; }
+
+    void RTBVHDenoiser::DetectConservativeChanges(const RenderScene& scene)
+    {
+        const auto& instances = BDT_INSTANCE.GetInstances();
+        m_currentGeometry.clear();
+        m_currentGeometry.reserve(instances.size() + BDT_INSTANCE.GetBoneMatrices().size());
+        for (const auto& instance : instances) m_currentGeometry.push_back(instance.worldMatrix);
+        const auto& bones = BDT_INSTANCE.GetBoneMatrices();
+        m_currentGeometry.insert(m_currentGeometry.end(), bones.begin(), bones.end());
+        m_radianceMotion = m_currentGeometry != m_previousGeometry || scene.GetCamera().viewProjection != m_primaryVP;
+        if (m_previousSources != BDT_INSTANCE.GetInstanceSources() ||
+            m_materialRevision != BDT_INSTANCE.GetMaterialRevision()) InvalidatePrimarySurfaceHistory();
+        if (m_currentGeometry.size() != m_previousGeometry.size()) return;
+        // Large world-space instance/pose jumps are discontinuities.
+        for (usize i = 0; i < instances.size(); ++i)
+        {
+            const auto& instance = instances[i];
+            const auto& oldWorld = m_previousGeometry[i];
+            if (glm::distance(vec3(instance.worldMatrix[3]), vec3(oldWorld[3])) > .5f) InvalidatePrimarySurfaceHistory();
+            for (uint32 j = 0; j < instance.boneCount; ++j)
+            {
+                const usize index = instances.size() + instance.boneOffset + j;
+                if (index >= m_currentGeometry.size()) continue;
+                const vec3 now(instance.worldMatrix * m_currentGeometry[index][3]);
+                const vec3 before(oldWorld * m_previousGeometry[index][3]);
+                if (glm::distance(now, before) > .5f) InvalidatePrimarySurfaceHistory();
+            }
+        }
+    }
 
 }

@@ -7,6 +7,7 @@
 namespace bdt
 {
     class RenderScene;
+    class RenderObject;
     BDT_CLASS_PTR(GLBuffer)
     BDT_CLASS_PTR(GLStorageBuffer)
     BDT_CLASS_PTR(RTBVHDenoiser)
@@ -29,6 +30,10 @@ namespace bdt
         bool IsPrimarySurfaceReady() const;
         bool IsPrimarySurfaceHistoryReset() const;
         void InvalidatePrimarySurfaceHistory();
+        //[수정] Optional validation policy; the established default is unchanged.
+        void SetConservativeHistory(bool enabled);
+        bool IsConservativeHistory() const;
+        bool HasRadianceMotion() const;
 
     public:
         GLStorageBuffer* GetPrimarySurfaceGuide() const;
@@ -45,6 +50,7 @@ namespace bdt
         void DetectPrimarySurfaceChanges(const RenderScene& scene, uint64 blasRevision);
         bool SavePrimaryGeometry(const RTRenderSettings& settings);
         static bool EqualLight(const LightData& a, const LightData& b);
+        void DetectConservativeChanges(const RenderScene& scene);
 
     private:
         GLStorageBufferUPtr m_primaryGuides[2];
@@ -69,5 +75,11 @@ namespace bdt
         List<uvec4> m_previousInstanceLayouts;
 
         uint32 m_frameIndex{ 0 };
+        bool m_conservativeHistory{ false };
+        bool m_radianceMotion{ false };
+        List<mat4> m_previousGeometry;
+        List<mat4> m_currentGeometry;
+        List<const RenderObject*> m_previousSources;
+        uint64 m_materialRevision{ 0 };
     };
 }

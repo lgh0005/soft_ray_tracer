@@ -37,11 +37,17 @@ namespace bdt
         m_historyValid = false;
     }
 
-    bool RTBVHDenoisingPass::PrepareShaders(const RTRenderSettings& settings)
+    bool RTBVHDenoisingPass::PrepareShaders(const RTRenderSettings& settings, bool conservative)
     {
+        if (settings.temporal && conservative && !m_strictTemporalRequested)
+        {
+            m_strictTemporalShader = BDT_RESOURCE.LoadComputeShader("RT.BVH.Denoising.Temporal.Strict",
+                {{GL_COMPUTE_SHADER, "Assets/Default/Shaders/bdt_rt_bvh_denoising_temporal_strict.comp"}});
+            m_strictTemporalRequested = true;
+        }
         if (settings.temporal)
         {
-            const auto temporal = m_temporalShader.Get();
+            const auto temporal = conservative ? m_strictTemporalShader.Get() : m_temporalShader.Get();
             if (!temporal || !temporal->IsValid()) return false;
             if (m_temporalProgram != temporal->GetProgramID())
             {
@@ -50,9 +56,11 @@ namespace bdt
                 m_temporalResetLocation = glGetUniformLocation(m_temporalProgram, "resetHistory");
                 m_progressiveLocation = glGetUniformLocation(m_temporalProgram, "progressive");
                 m_historyLimitLocation = glGetUniformLocation(m_temporalProgram, "historyLimit");
+                m_motionLocation = glGetUniformLocation(m_temporalProgram, "radianceMotion");
                 InvalidateHistory();
             }
             if (m_previousVPLocation < 0 || m_temporalResetLocation < 0 || m_progressiveLocation < 0 || m_historyLimitLocation < 0) return false;
+            if (conservative && m_motionLocation < 0) return false;
         }
         if (settings.spatialIterations != 0)
         {
@@ -116,7 +124,8 @@ namespace bdt
         }
         const auto* denoiser = rtBus.GetDenoiser();
         if (!denoiser || !denoiser->IsPrimarySurfaceReady()) return false;
-        if (!PrepareShaders(settings) || !PrepareResources(rtBus)) return false;
+        const bool conservative = denoiser->IsConservativeHistory();
+        if (!PrepareShaders(settings, conservative) || !PrepareResources(rtBus)) return false;
         m_reset = !settings.temporal || !m_historyValid || denoiser->IsPrimarySurfaceHistoryReset() ||
             m_lastBus != &rtBus || rtBus.GetFrameIndex() != m_lastFrame + 1u ||
             m_primaryRevision != denoiser->GetPrimarySurfaceRevision();
@@ -126,7 +135,7 @@ namespace bdt
         GLuint input = raw->GetTextureID();
         if (settings.temporal)
         {
-            const auto shader = m_temporalShader.Get();
+            const auto shader = conservative ? m_strictTemporalShader.Get() : m_temporalShader.Get();
             shader->Bind();
             denoiser->GetPrimarySurfaceGuide()->Bind(0);
             denoiser->GetPreviousPrimarySurfaceGuide()->Bind(1);
@@ -137,6 +146,7 @@ namespace bdt
             glUniform1ui(m_temporalResetLocation, m_reset ? 1u : 0u);
             glUniform1ui(m_progressiveLocation, 0u);
             glUniform1ui(m_historyLimitLocation, 8u);
+            if (conservative) glUniform1ui(m_motionLocation, denoiser->HasRadianceMotion() ? 1u : 0u);
             Dispatch(*shader);
             input = m_history[m_index]->GetTextureID();
         }
@@ -178,10 +188,19 @@ namespace bdt
             m_filter[i].reset();
         }
         m_temporalShader = {};
+        m_strictTemporalShader = {};
+        m_strictTemporalRequested = false;
+        m_motionLocation = -1;
         m_spatialShader = {};
         m_width = m_height = m_index = 0;
         m_temporalProgram = m_spatialProgram = 0;
         m_lastFrame = MaxValue<uint32>;
         m_lastBus = nullptr;
+    }
+
+    RenderTexture2D* RTBVHDenoisingPass::GetHistoryTexture() const
+    {
+        if (!m_historyValid) return nullptr;
+        return m_history[m_index ^ 1u].get();
     }
 }

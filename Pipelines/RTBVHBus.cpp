@@ -27,8 +27,9 @@ namespace bdt
 		m_frameDataBuffer = GLBuffer::Create(sizeof(RTFrameData), nullptr, GL_DYNAMIC_STORAGE_BIT);
         m_renderState = RTRenderState::Create();
         m_environment = RTEnvironment::Create();
+        m_reference = RTProgressiveReference::Create();
         m_lightBuffer = GLStorageBuffer::Create();
-        if (!m_cameraBuffer || !m_frameDataBuffer || !m_renderState || !m_environment || !m_lightBuffer) return false;
+        if (!m_cameraBuffer || !m_frameDataBuffer || !m_renderState || !m_environment || !m_lightBuffer || !m_reference) return false;
 
         //[수정] Approved full-resolution IBL preset; common settings retain their defaults.
         RTRenderSettings settings = m_renderState->GetRenderSettings();
@@ -84,7 +85,11 @@ namespace bdt
         m_renderState->Bind();
         bool environmentChanged = false;
         if (!m_environment->Prepare(scene.GetImageBasedLight(), GetRenderSettings(), environmentChanged)) return false;
-        if (environmentChanged) m_denoiser->InvalidatePrimarySurfaceHistory();
+        if (environmentChanged)
+        {
+            m_denoiser->InvalidatePrimarySurfaceHistory();
+            ResetReference();
+        }
 
         // 4. Prepare Geometry / Instances
         if (!BDT_INSTANCE.Prepare(scene))
@@ -93,6 +98,8 @@ namespace bdt
         // 5. Builder의 UpdateStorage에서 변경 감지 및 Rebuild/Refit 요청 준비
 		if (!m_bvhBuilder->Prepare()) return  false;
         if (!BDT_INSTANCE.Upload()) return false;
+        if (m_renderMode == ERTRenderMode::ProgressiveReference &&
+            !m_reference->Prepare(scene, GetRenderSettings(), width, height, m_bvhBuilder->GetStorage()->GetBLASRevision())) return false;
 
         // 5. RTFrame UBO
         const uint64 rayCount64 =static_cast<uint64>(width) * height;
@@ -131,8 +138,47 @@ namespace bdt
 
     void RTBVHBus::SetRenderSettings(const RTRenderSettings& settings)
     {
-        m_renderState->SetRenderSettings(settings);
+        auto effective = settings;
+        if (m_renderMode == ERTRenderMode::ProgressiveReference)
+        {
+            const auto& before = GetRenderSettings();
+            if (before.maxBounces != settings.maxBounces || before.maxAreaSampleCount != settings.maxAreaSampleCount ||
+                before.traceResolutionDivisor != settings.traceResolutionDivisor || before.environmentEnabled != settings.environmentEnabled ||
+                before.iblEnabled != settings.iblEnabled || before.iblSampleCount != settings.iblSampleCount ||
+                before.iblSamplingMode != settings.iblSamplingMode || before.iblIntensity != settings.iblIntensity ||
+                before.environmentRotation != settings.environmentRotation) ResetReference();
+            effective.denoiseEnabled = 0;
+            effective.visualize = 0;
+        }
+        m_renderState->SetRenderSettings(effective);
     }
+
+    void RTBVHBus::SetRenderMode(ERTRenderMode mode)
+    {
+        if (mode == m_renderMode) return;
+        if (mode != ERTRenderMode::RealTime && mode != ERTRenderMode::ProgressiveReference) return;
+        auto settings = GetRenderSettings();
+        if (mode == ERTRenderMode::ProgressiveReference)
+        {
+            m_realtimeDenoise = settings.denoiseEnabled;
+            m_realtimeVisualize = settings.visualize;
+            settings.denoiseEnabled = 0;
+            settings.visualize = 0;
+        }
+        else
+        {
+            settings.denoiseEnabled = m_realtimeDenoise;
+            settings.visualize = m_realtimeVisualize;
+        }
+        m_renderMode = mode;
+        m_renderState->SetRenderSettings(settings);
+        ResetReference();
+        m_denoiser->InvalidatePrimarySurfaceHistory();
+    }
+
+    ERTRenderMode RTBVHBus::GetRenderMode() const { return m_renderMode; }
+    RTProgressiveReference* RTBVHBus::GetProgressiveReference() const { return m_reference.get(); }
+    void RTBVHBus::ResetReference() { if (m_reference) m_reference->Reset(); }
 
     const RTRenderSettings& RTBVHBus::GetRenderSettings() const
     {
@@ -204,6 +250,7 @@ namespace bdt
         if (!m_screen || !m_screen->Resize(width, height)) return false;
         if (newHDRTexture) m_hdrTexture = std::move(newHDRTexture);
         if (newTexture) m_outputTexture = std::move(newTexture);
+        ResetReference();
         m_denoisedHDRTexture.reset();
         m_denoiser->Resize(width, height);
         SetSize(width, height);
@@ -213,6 +260,8 @@ namespace bdt
 
     void RTBVHBus::Shutdown()
     {
+        m_reference.reset();
+        m_renderMode = ERTRenderMode::RealTime;
         m_denoiser.reset();
 
         // Camera
@@ -269,6 +318,8 @@ namespace bdt
 
     RenderTexture2D* RTBVHBus::GetFinalHDRTexture() const
     {
+        if (m_renderMode == ERTRenderMode::ProgressiveReference && m_reference && m_reference->GetMeanTexture())
+            return m_reference->GetMeanTexture();
         if (m_denoisedHDRReady) return m_denoisedHDRTexture.get();
         return m_hdrTexture.get();
     }

@@ -82,7 +82,14 @@ namespace bdt
     {
         auto* denoiser = bus.GetDenoiser();
         if (!denoiser || !bus.GetRenderScene() || !bus.GetBVHStorage()) return false;
-        const auto shader = m_guideShader.Get();
+        //[수정] Load the optional guide only when conservative history is selected.
+        if (denoiser->IsConservativeHistory() && !m_strictGuideRequested)
+        {
+            m_strictGuideShader = BDT_RESOURCE.LoadComputeShader("RT.BVH.Denoising.Guide.Strict",
+                {{GL_COMPUTE_SHADER, "Assets/Default/Shaders/bdt_rt_bvh_denoising_guide_strict.comp"}});
+            m_strictGuideRequested = true;
+        }
+        const auto shader = denoiser->IsConservativeHistory() ? m_strictGuideShader.Get() : m_guideShader.Get();
         if (!shader || !shader->IsValid()) return false;
         if (m_guideProgram != shader->GetProgramID())
         {
@@ -114,6 +121,8 @@ namespace bdt
     {
         m_shader = {};
         m_guideShader = {};
+        m_strictGuideShader = {};
+        m_strictGuideRequested = false;
         m_guideProgram = 0;
         m_guideResetLocation = -1;
     }

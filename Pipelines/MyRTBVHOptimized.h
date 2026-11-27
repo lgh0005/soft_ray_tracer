@@ -29,6 +29,7 @@ namespace bdt
 		static MyRTBVHOptimizedUPtr Create();
 
 		RTBVHBus* GetBus() const;
+		RTBVHLightingPass* GetLightingPass() const;
 
 		virtual bool Resize(uint32 width, uint32 height) override;
 		virtual void Render(const RenderScene& scene, uint32 width, uint32 height) override;

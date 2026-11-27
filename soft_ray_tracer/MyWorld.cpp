@@ -110,9 +110,11 @@ namespace bdt
 
 		// 4. 윗면이 Y=0인 발판형 직육면체
 		MaterialDesc platformDesc{};
-		platformDesc.roughnessFactor = 0.85f;
+		platformDesc.roughnessFactor = 1.0f;
 		MaterialTextures platformTextures{};
-		platformTextures.albedo = BDT_RESOURCE.LoadImage2D("Assets/Default/Images/sand-ground-textured.ktx2");
+		platformTextures.albedo = BDT_RESOURCE.LoadImage2D("Assets/Tiles012/Tiles012_8K-PNG_Color.ktx2");
+		platformTextures.normal = BDT_RESOURCE.LoadImage2D("Assets/Tiles012/Tiles012_8K-PNG_NormalGL.ktx2");
+		platformTextures.roughness = BDT_RESOURCE.LoadImage2D("Assets/Tiles012/Tiles012_8K-PNG_Roughness.ktx2");
 		auto platformMaterial = BDT_RESOURCE.LoadMaterial("MyWorld.Platform", platformDesc, platformTextures);
 		auto* platform = AddPrimitiveActor("Platform", EPrimitiveType::Box, platformMaterial);
 		auto* platformRenderer = platform->GetPrimitiveRenderer();
