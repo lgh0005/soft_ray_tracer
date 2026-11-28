@@ -1,6 +1,7 @@
 #include "pch.h"
 #include "RTShadingPass.h"
 #include "RTBruteForceBus.h"
+#include <Rendering/ImageBasedLight.h>
 
 namespace bdt
 {
@@ -20,6 +21,11 @@ namespace bdt
 
     bool RTShadingPass::Init()
     {
+        m_environmentSampler = GLSampler::Create();
+        if (!m_environmentSampler) return false;
+        m_environmentSampler->SetFilter(GL_LINEAR, GL_LINEAR);
+        m_environmentSampler->SetWrap(GL_REPEAT, GL_CLAMP_TO_EDGE);
+
         m_shadingShader = BDT_RESOURCE.LoadComputeShader
         (
             "RT.BruteForce.Shading",
@@ -42,7 +48,25 @@ namespace bdt
         auto* rayBuffer = rtBus.GetRayBuffer();
         auto* hitBuffer = rtBus.GetHitBuffer();
         auto* outputTexture = rtBus.GetOutputTexture();
-        if (!rayBuffer || !hitBuffer || !outputTexture) return false;
+        if (!rayBuffer || !hitBuffer || !outputTexture || !m_environmentSampler) return false;
+
+        const auto* scene = rtBus.GetRenderScene();
+        if (!scene) return false;
+        const auto* environment = scene->GetImageBasedLight();
+        Image2DPtr source;
+        if (environment)
+        {
+            source = environment->GetSource();
+            if (!source || !source->IsValid() || source->GetTexture()->GetTarget() != GL_TEXTURE_2D) return false;
+        }
+
+        // Same HDR, orientation, intensity and filtering as the raster sky.
+        const GLuint program = shader->GetProgramID();
+        glProgramUniform1ui(program, glGetUniformLocation(program, "uEnvironmentEnabled"), source ? 1u : 0u);
+        glProgramUniform1f(program, glGetUniformLocation(program, "uEnvironmentIntensity"), environment ? environment->GetIntensity() : 0.0f);
+        if (source) source->Bind(16);
+        else glBindTextureUnit(16, 0);
+        m_environmentSampler->Bind(16);
 
         // 2. Ray / Hit SSBO 바인딩
         rayBuffer->Bind(static_cast<uint32>(ERTStorageBinding::Ray));
@@ -74,11 +98,14 @@ namespace bdt
 
         // 9. Cleanup
         ComputeShader::Unbind();
+        glBindTextureUnit(16, 0);
+        GLSampler::Unbind(16);
         return true;
     }
 
     void RTShadingPass::Shutdown()
     {
         m_shadingShader = {};
+        m_environmentSampler.reset();
     }
 }

@@ -31,7 +31,7 @@ bdt::int32 main()
 		return -1;
 
 	// 4. Level 활성화
-	g_application.ChangeLevel("RTBVHOptimizedWorld", "MyRTBVHOptimized");
+	g_application.ChangeLevel("RTBruteForceWorld", "MyRTBruteForce");
 
 	// 3. 메인 루프
 	g_application.Update();

@@ -1,12 +1,11 @@
 #include "pch.h"
 #include "RTBVHOptimizedWorld.h"
-#include <Resources/Resource.h>
 
 namespace bdt
 {
 	namespace
 	{
-		constexpr cstr EnvironmentImagePath = "Assets/Default/Images/mirrored_hall_4k.ktx2";
+		constexpr cstr EnvironmentImagePath = "Assets/Default/Images/modern_evening_street_8k.ktx2";
 		constexpr cstr AlienSoldierModelPath = "Assets/ailensoldier2/aliensoldier.fbx";
 		constexpr cstr AlienIdlePath = "Assets/swat_guy/Standing Idle.fbx";
 		constexpr cstr AlienDancePath = "Assets/swat_guy/Chicken Dance.fbx";

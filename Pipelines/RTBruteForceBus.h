@@ -28,6 +28,7 @@ namespace bdt
         RTRayQueue* GetRayQueue() const;
 
         // Output Resources
+        RenderTexture2D* GetHDRTexture() const;
         RenderTexture2D* GetOutputTexture() const;
         RenderScreen* GetRenderScreen() const;
 
@@ -44,6 +45,7 @@ namespace bdt
         RTRayQueueUPtr m_rayQueue{ nullptr };
 
         // Debug / Final Output
+        RenderTexture2DUPtr m_hdrTexture;
         RenderTexture2DUPtr m_outputTexture;
 
         // Shared RenderScreen

@@ -316,9 +316,20 @@ vec3 GetWorldNormal(
 // Environment
 // ==================================================
 
+layout(binding = 16) uniform sampler2D uEnvironment;
+uniform uint uEnvironmentEnabled;
+uniform float uEnvironmentIntensity;
+
 vec3 SampleEnvironment(vec3 rayDirection)
 {
     vec3 direction = normalize(rayDirection);
+    if (uEnvironmentEnabled != 0u)
+    {
+        const float PI = 3.141592653589793;
+        float longitude = dot(direction.xz, direction.xz) > 1e-12 ? atan(direction.z, direction.x) : 0.0;
+        vec2 uv = vec2(longitude / (2.0 * PI) + 0.5, asin(clamp(direction.y, -1.0, 1.0)) / PI + 0.5);
+        return max(textureLod(uEnvironment, uv, 0.0).rgb * uEnvironmentIntensity, vec3(0.0));
+    }
 
     float t = clamp(
         direction.y * 0.5 + 0.5,

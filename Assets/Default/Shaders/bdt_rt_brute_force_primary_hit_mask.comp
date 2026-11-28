@@ -1,0 +1,25 @@
+#version 460 core
+
+layout(local_size_x = 8, local_size_y = 8) in;
+
+struct GPUHit
+{
+    vec4 intersection;
+    uvec4 identifiers;
+};
+
+layout(std430, binding = 1) readonly buffer HitBuffer
+{
+    GPUHit hits[];
+};
+
+layout(r8ui, binding = 0) uniform writeonly uimage2D primaryHitImage;
+
+void main()
+{
+    ivec2 pixel = ivec2(gl_GlobalInvocationID.xy);
+    ivec2 size = imageSize(primaryHitImage);
+    if (any(greaterThanEqual(pixel, size))) return;
+    uint index = uint(pixel.y) * uint(size.x) + uint(pixel.x);
+    imageStore(primaryHitImage, pixel, uvec4(hits[index].identifiers.z != 0u ? 1u : 0u));
+}

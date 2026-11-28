@@ -1,5 +1,7 @@
 #pragma once
 #include <Rendering/IRenderPass.h>
+#include <Resources/ResourceHandle.h>
+#include <Core/GLSampler.h>
 
 namespace bdt
 {
@@ -20,5 +22,6 @@ namespace bdt
         virtual bool Init() override;
 
         ResourceHandle<ComputeShader> m_shadingShader;
+        GLSamplerUPtr m_environmentSampler;
     };
 }

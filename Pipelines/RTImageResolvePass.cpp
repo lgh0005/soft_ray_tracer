@@ -43,7 +43,7 @@ namespace bdt
 
         // 1. Resource È®ÀÎ
         RTRayQueue* queue = rtBus.GetRayQueue();
-        auto* outputTexture = rtBus.GetOutputTexture();
+        auto* outputTexture = rtBus.GetHDRTexture();
         if (!queue || !outputTexture) return false;
 
         if (!queue->GetAccumulationBuffer())
@@ -61,7 +61,7 @@ namespace bdt
             GL_FALSE,
             0,
             GL_WRITE_ONLY,
-            GL_RGBA16F
+            GL_RGBA32F
         );
 
         // 4. Compute Shader
@@ -84,7 +84,7 @@ namespace bdt
             GL_FALSE,
             0,
             GL_WRITE_ONLY,
-            GL_RGBA16F
+            GL_RGBA32F
         );
 
         ComputeShader::Unbind();

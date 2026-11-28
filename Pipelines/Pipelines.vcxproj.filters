@@ -106,6 +106,12 @@
     <ClCompile Include="RTBruteForceOutputPass.cpp">
       <Filter>소스 파일\Pipelines\MyRTBruteForce\RenderPasses</Filter>
     </ClCompile>
+    <ClCompile Include="RTBruteForcePostProcessingPass.cpp">
+      <Filter>소스 파일\Pipelines\MyRTBruteForce\RenderPasses</Filter>
+    </ClCompile>
+    <ClCompile Include="RTBruteForceSkyboxPass.cpp">
+      <Filter>소스 파일\Pipelines\MyRTBruteForce\RenderPasses</Filter>
+    </ClCompile>
     <ClCompile Include="RTSkinningPass.cpp">
       <Filter>소스 파일\Pipelines\MyRTBruteForce\ComputePasses</Filter>
     </ClCompile>
@@ -205,6 +211,12 @@
       <Filter>소스 파일\Pipelines\MyRTBruteForce\RenderBus</Filter>
     </ClInclude>
     <ClInclude Include="RTBruteForceOutputPass.h">
+      <Filter>소스 파일\Pipelines\MyRTBruteForce\RenderPasses</Filter>
+    </ClInclude>
+    <ClInclude Include="RTBruteForcePostProcessingPass.h">
+      <Filter>소스 파일\Pipelines\MyRTBruteForce\RenderPasses</Filter>
+    </ClInclude>
+    <ClInclude Include="RTBruteForceSkyboxPass.h">
       <Filter>소스 파일\Pipelines\MyRTBruteForce\RenderPasses</Filter>
     </ClInclude>
     <ClInclude Include="RTSkinningPass.h">

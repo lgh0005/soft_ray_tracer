@@ -94,6 +94,9 @@ namespace bdt
         // Skip if dimensions are unchanged
         if (GetWidth() == width &&
             GetHeight() == height &&
+            m_hdrTexture &&
+            m_hdrTexture->GetWidth() == width &&
+            m_hdrTexture->GetHeight() == height &&
             m_outputTexture &&
             m_outputTexture->GetWidth() == width &&
             m_outputTexture->GetHeight() == height &&
@@ -103,6 +106,12 @@ namespace bdt
 
         // Output Texture
         RenderTexture2DUPtr newTexture;
+        RenderTexture2DUPtr newHDRTexture;
+        if (!m_hdrTexture || m_hdrTexture->GetWidth() != width || m_hdrTexture->GetHeight() != height)
+        {
+            newHDRTexture = RenderTexture2D::Create(width, height, GL_RGBA32F);
+            if (!newHDRTexture || !newHDRTexture->IsValid()) return false;
+        }
 
         if (!m_outputTexture ||
             m_outputTexture->GetWidth() != width ||
@@ -114,6 +123,7 @@ namespace bdt
 
         // Shared RenderScreen Resize
         if (!m_screen || !m_screen->Resize(width, height)) return false;
+        if (newHDRTexture) m_hdrTexture = std::move(newHDRTexture);
         if (newTexture) m_outputTexture = std::move(newTexture);
         SetSize(width, height);
 
@@ -130,6 +140,7 @@ namespace bdt
         m_rayQueue.reset();
 
         // Output
+        m_hdrTexture.reset();
         m_outputTexture.reset();
         m_screen.reset();
 
@@ -150,6 +161,11 @@ namespace bdt
     RTRayQueue* RTBruteForceBus::GetRayQueue() const
     {
         return m_rayQueue.get();
+    }
+
+    RenderTexture2D* RTBruteForceBus::GetHDRTexture() const
+    {
+        return m_hdrTexture.get();
     }
 
     RenderTexture2D* RTBruteForceBus::GetOutputTexture() const

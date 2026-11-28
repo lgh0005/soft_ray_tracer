@@ -214,6 +214,8 @@ for %%F in ("$(ProjectDir)*.h" "$(ProjectDir)*.inl") do (
     <ClInclude Include="RTBruteForceBus.h" />
     <ClInclude Include="RTBruteForceGBuffer.h" />
     <ClInclude Include="RTBruteForceOutputPass.h" />
+    <ClInclude Include="RTBruteForcePostProcessingPass.h" />
+    <ClInclude Include="RTBruteForceSkyboxPass.h" />
     <ClInclude Include="RTSkinningPass.h" />
     <ClInclude Include="RTClosestHitPass.h" />
     <ClInclude Include="RTRayGenerationPass.h" />
@@ -261,6 +263,8 @@ for %%F in ("$(ProjectDir)*.h" "$(ProjectDir)*.inl") do (
     <ClCompile Include="RTBruteForceBus.cpp" />
     <ClCompile Include="RTBruteForceGBuffer.cpp" />
     <ClCompile Include="RTBruteForceOutputPass.cpp" />
+    <ClCompile Include="RTBruteForcePostProcessingPass.cpp" />
+    <ClCompile Include="RTBruteForceSkyboxPass.cpp" />
     <ClCompile Include="RTSkinningPass.cpp" />
     <ClCompile Include="RTClosestHitPass.cpp" />
     <ClCompile Include="RTRayGenerationPass.cpp" />

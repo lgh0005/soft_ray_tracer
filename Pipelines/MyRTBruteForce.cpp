@@ -9,6 +9,8 @@
 #include "RTShadingPass.h"
 #include "RTImageResolvePass.h"
 #include "RTBruteForceOutputPass.h"
+#include "RTBruteForcePostProcessingPass.h"
+#include "RTBruteForceSkyboxPass.h"
 
 namespace bdt
 {
@@ -63,11 +65,27 @@ namespace bdt
 		if (!m_imageResolvePass) return false;
 
 		// 4. Render Pass 생성
+		m_skyboxPass = RTBruteForceSkyboxPass::Create();
+		if (!m_skyboxPass) return false;
+
+		m_postProcessingPass = RTBruteForcePostProcessingPass::Create();
+		if (!m_postProcessingPass) return false;
+
 		m_bruteForceOutputPass = RTBruteForceOutputPass::Create();
 		if (!m_bruteForceOutputPass) return false;
 
 		return true;
 	}
+
+    RTBruteForceBus* MyRTBruteForce::GetBus() const
+    {
+        return m_bus.get();
+    }
+
+    RTBruteForcePostProcessingPass* MyRTBruteForce::GetPostProcessingPass() const
+    {
+        return m_postProcessingPass.get();
+    }
 
 	bool MyRTBruteForce::Resize(uint32 width, uint32 height)
 	{
@@ -100,6 +118,7 @@ namespace bdt
 		{
 			// Current Ray Queue -> Closest Hit
 			if (!m_closestHitPass->Execute(*m_bus)) return;
+			if (bounce == 0 && !m_skyboxPass->CapturePrimaryHits(*m_bus)) return;
 
 			// Hit -> Radiance Accumulation
 			if (!m_rtShadingPass->Execute(*m_bus)) return;
@@ -119,18 +138,27 @@ namespace bdt
 		// 5. Accumulation -> Output Texture
 		if (!m_imageResolvePass->Execute(*m_bus)) return;
 
-		// 6. Output Texture -> Screen
+		// Raster sky replaces primary miss pixels in linear HDR.
+		if (!m_skyboxPass->Execute(*m_bus)) return;
+
+		// 6. Linear HDR -> Bloom / ACES / Gamma / FXAA
+		if (!m_postProcessingPass->Execute(*m_bus)) return;
+
+		// 7. Output Texture -> Screen
 		if (!m_bruteForceOutputPass->Execute(*m_bus)) return;
 	}
 
 	void MyRTBruteForce::Shutdown()
 	{
-		if (m_bruteForceOutputPass) m_bruteForceOutputPass->Shutdown();
-		if (m_rtShadingPass) m_rtShadingPass->Shutdown();
-		if (m_secondRayPass) m_secondRayPass->Shutdown();
-		if (m_closestHitPass) m_closestHitPass->Shutdown();
-		if (m_skinningPass) m_skinningPass->Shutdown();
-		if (m_rayGenPass) m_rayGenPass->Shutdown();
-		m_bus->Shutdown();
+		m_bruteForceOutputPass.reset();
+		m_postProcessingPass.reset();
+		m_skyboxPass.reset();
+		m_imageResolvePass.reset();
+		m_rtShadingPass.reset();
+		m_secondRayPass.reset();
+		m_closestHitPass.reset();
+		m_skinningPass.reset();
+		m_rayGenPass.reset();
+		m_bus.reset();
 	}
 }

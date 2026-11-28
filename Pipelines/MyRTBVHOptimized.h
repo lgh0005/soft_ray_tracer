@@ -15,6 +15,7 @@ namespace bdt
 	BDT_CLASS_PTR(RTBVHLightingPass)
 	BDT_CLASS_PTR(RTBVHAOPass)
 	BDT_CLASS_PTR(RTBVHDenoisingPass)
+	BDT_CLASS_PTR(RTBVHPostProcessingPass)
 	BDT_CLASS_PTR(RTBVHOutputPass)
 	BDT_CLASS_PTR(MyRTBVHOptimized)
 
@@ -30,6 +31,7 @@ namespace bdt
 
 		RTBVHBus* GetBus() const;
 		RTBVHLightingPass* GetLightingPass() const;
+		RTBVHPostProcessingPass* GetPostProcessingPass() const;
 
 		virtual bool Resize(uint32 width, uint32 height) override;
 		virtual void Render(const RenderScene& scene, uint32 width, uint32 height) override;
@@ -56,6 +58,7 @@ namespace bdt
 		RTBVHAOPassUPtr m_aoPass;
 
 		// Output Pass
+		RTBVHPostProcessingPassUPtr m_postProcessingPass;
 		RTBVHOutputPassUPtr m_outputPass;
 	};
 }

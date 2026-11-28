@@ -11,6 +11,7 @@
 #include "RTBVHSurfacePreparePass.h"
 #include "RTBVHLightingPass.h"
 #include "RTBVHOutputPass.h"
+#include "RTBVHPostProcessingPass.h"
 #include "RTBVHDenoisingPass.h"
 #include "RTBVHAOPass.h"
 
@@ -72,6 +73,9 @@ namespace bdt
 		m_aoPass = RTBVHAOPass::Create();
 		if (!m_aoPass) return false;
 
+		m_postProcessingPass = RTBVHPostProcessingPass::Create();
+		if (!m_postProcessingPass) return false;
+
 		m_outputPass = RTBVHOutputPass::Create();
 		if (!m_outputPass) return false;
 
@@ -89,6 +93,11 @@ namespace bdt
         return m_lightingPass.get();
     }
 
+
+    RTBVHPostProcessingPass* MyRTBVHOptimized::GetPostProcessingPass() const
+    {
+        return m_postProcessingPass.get();
+    }
 
 	bool MyRTBVHOptimized::Resize(uint32 width, uint32 height)
 	{
@@ -149,13 +158,17 @@ namespace bdt
 
 		if (!settings.visualize && !m_denoisingPass->Execute(*m_bus)) return;
 
-		// 7. Output
+		// 7. Bloom, tone mapping and FXAA
+		if (!m_postProcessingPass->Execute(*m_bus)) return;
+
+		// 8. Output
 		if (!m_outputPass->Execute(*m_bus)) return;
 	}
 
 	void MyRTBVHOptimized::Shutdown()
 	{
 		m_outputPass.reset();
+		m_postProcessingPass.reset();
 		m_denoisingPass.reset();
 		m_aoPass.reset();
 		m_lightingPass.reset();
