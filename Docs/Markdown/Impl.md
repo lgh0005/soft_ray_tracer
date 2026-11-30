@@ -1,6 +1,6 @@
 ## 🔬 GPU 기반 광선 추적 기법의 구현 및 분석 결과
 <p align="center">
-  <img src="Docs/Images/Samples/example_world.png" width="800">
+  <img src="../Images/Samples/example_world.png" width="800">
 </p>
 <p>
 OpenGL 4.6 Compute Shader를 활용하여 GPU 기반 소프트웨어 Ray Tracing을 구현하고,
@@ -33,7 +33,7 @@ OpenGL 4.6 Compute Shader를 활용하여 GPU 기반 소프트웨어 Ray Tracing
 
 </ul>
 <p align="center">
-  <img src="Docs/Images/Samples/primary-hit-equivalence.png" width="800">
+  <img src="../Images/Samples/primary-hit-equivalence.png" width="800">
 </p>
 
 ## 2. Dynamic BVH: Refit & Rebuild
@@ -53,7 +53,7 @@ BVH는 광선 탐색을 효율적으로 수행할 수 있지만, 움직이는 �
 </ul>
 
 <p align="center">
-  <img src="Docs/Images/Samples/three-poses-contact-sheet.png" width="800">
+  <img src="../Images/Samples/three-poses-contact-sheet.png" width="800">
 </p>
 <p>
 정확성 검증에서는 GPU Refit과 CPU Rebuild가 동일한 광선 교차 결과를 반환하는 것을 확인하였습니다.
@@ -80,11 +80,11 @@ GPU 연산 시간과 렌더링 결과에 나타나는 이미지 노이즈의 변
 </p>
 
 <p align="center">
-  <img src="Docs/Images/Samples/area-noise-comparison.png" width="800">
+  <img src="../Images/Samples/area-noise-comparison.png" width="800">
 </p>
 
 <p align="center">
-  <img src="Docs/Images/Samples/area-light-cost-compact.png" width="500">
+  <img src="../Images/Samples/area-light-cost-compact.png" width="500">
 </p>
 
 <p>
@@ -96,11 +96,11 @@ GPU 연산 시간과 렌더링 결과에 나타나는 이미지 노이즈의 변
 </p>
 
 <p align="center">
-  <img src="Docs/Images/Samples/ibl-noise-comparison.png" width="800">
+  <img src="../Images/Samples/ibl-noise-comparison.png" width="800">
 </p>
 
 <p align="center">
-  <img src="Docs/Images/Samples/ibl-cost-compact.png" width="500">
+  <img src="../Images/Samples/ibl-cost-compact.png" width="500">
 </p>
 
 ## 4. Conclusion
